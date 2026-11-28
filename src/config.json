@@ -2,10 +2,12 @@
     "project": {
         "name": "Space Travel Simulator",
         "name_short": "STS",
+        "repo": "https://github.com/LordPorkchop/sts",
         "version": {
             "major": 0,
             "minor": 0,
-            "build": 1
+            "build": 2,
+            "string": "0.0.2"
         }
     }
 }
