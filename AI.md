@@ -3,12 +3,13 @@
 
 ## Files created by Artificial Intelligence
 - `.\.github\workflows\bandit.yml`
+- `.\.github\workflows\loc.yml`
 
 ## Files modified by Artificial Intelligence
-- `.\bump.py`
+- `.\bump.py` (internal versioning tool)
 - `.\AI.md`
 
 ## Files inspired/reviewed by Artificial Intelligence
-- N/A
+- `.\setup.py`
 ---
-All files in this repository that are not mentioned in one of the lists above was created, edited and used without the influence of AI.
+All files in this repository that are not mentioned in one of the lists above were created, edited and reviewed without the use of AI.
