@@ -9,5 +9,10 @@
             "build": 2,
             "string": "0.0.2"
         }
-    }
+    },
+    "setup": {
+        "pythonVersion": "3.13.17",
+        "requirements": ["pygame==2.6.1"]
+    },
+    "config": {}
 }
