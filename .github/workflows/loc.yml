@@ -43,7 +43,7 @@ jobs:
             --arg message "$LOC" \
             '{
               schemaVersion: 1,
-              label: "LOC",
+              label: "Lines of Code",
               message: $message,
               color: "blue"
             }' > .github/badges/loc.json
