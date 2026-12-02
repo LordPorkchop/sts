@@ -3,6 +3,7 @@
 
 ## Files created by Artificial Intelligence
 - `.\.github\workflows\bandit.yml`
+- `.\.github\workflows\codeql.yml`
 - `.\.github\workflows\loc.yml`
 
 ## Files modified by Artificial Intelligence
