@@ -1,0 +1,61 @@
+
+name: Lines of Code
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install cloc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cloc jq
+
+      - name: Count lines of code
+        run: |
+          cloc . \
+            --json \
+            --out=cloc.json \
+            --exclude-dir=.git,.venv,venv,node_modules,__pycache__,build,dist
+
+      - name: Generate Shields.io JSON
+        run: |
+          LOC=$(jq '.SUM.code' cloc.json)
+
+          mkdir -p .github/badges
+
+          jq -n \
+            --arg message "$LOC" \
+            '{
+              schemaVersion: 1,
+              label: "Lines of Code",
+              message: $message,
+              color: "blue"
+            }' > .github/badges/loc.json
+
+      - name: Commit badge data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add .github/badges/loc.json
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Update LOC badge"
+            git push origin main
+          fi
