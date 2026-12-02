@@ -6,13 +6,35 @@
         "version": {
             "major": 0,
             "minor": 0,
-            "build": 2,
-            "string": "0.0.2"
+            "build": 4,
+            "string": "0.0.4"
         }
     },
     "setup": {
         "pythonVersion": "3.13.17",
         "requirements": ["pygame==2.6.1"]
     },
-    "config": {}
+    "config": {
+        "categories": [
+            "internal"
+        ],
+        "log_level": {
+            "meta": {
+                "category": "internal",
+                "user_permissions": "rw",
+                "desc": "At what level (or higher) logger.py writes a log to ./logs/XYZ.log",
+                "display_name": "Log level minimum",
+                "tooltip": "Messages from this log level or higher are stored in the log file"
+            },
+            "value": "info",
+            "default": "debug",
+            "type": "choice",
+            "choices": [
+                "debug",
+                "info",
+                "warning",
+                "error"
+            ]
+        }
+    }
 }
