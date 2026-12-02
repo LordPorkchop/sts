@@ -1,3 +1,5 @@
 logs/**
+src/__pycache__/**
+src/common/__pycache__/**
 .venv/**
 bump.py

@@ -1,0 +1,35 @@
+{
+    "project": {
+        "name": "Space Travel Simulator",
+        "name_short": "STS",
+        "version": {
+            "major": 0,
+            "minor": 0,
+            "build": 4
+        }
+    },
+    "setup": {},
+    "config": {
+        "categories": [
+            "internal"
+        ],
+        "log_level": {
+            "meta": {
+                "category": "internal",
+                "user_permissions": "rw",
+                "desc": "At what level (or higher) logger.py writes a log to ./logs/XYZ.log",
+                "display_name": "Log level minimum",
+                "tooltip": "Messages from this log level or higher are stored in the log file"
+            },
+            "value": "info",
+            "default": "debug",
+            "type": "choice",
+            "choices": [
+                "debug",
+                "info",
+                "warning",
+                "error"
+            ]
+        }
+    }
+}
