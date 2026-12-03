@@ -5,6 +5,7 @@
 - `.\.github\workflows\bandit.yml`
 - `.\.github\workflows\codeql.yml`
 - `.\.github\workflows\loc.yml`
+- `.\tests\test_vectors.py`
 
 ## Files modified by Artificial Intelligence
 - `.\AI.md`
