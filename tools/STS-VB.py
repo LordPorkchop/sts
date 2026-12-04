@@ -5,8 +5,6 @@ import sys
 import tomlkit
 from typing import Literal
 
-import tomlkit.exceptions
-
 
 def parse_version(version: str) -> tuple[int, int, int, str | None]:
     match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)([a-z])?", version)
