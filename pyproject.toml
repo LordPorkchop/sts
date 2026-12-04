@@ -1,0 +1,60 @@
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "STS"
+version = "0.0.8"
+requires-python = "3.13"
+dependencies = [
+    "pygame==2.6.1"
+]
+
+[project.urls]
+Repository = "https://github.com/LordPorkchop/sts"
+Issues = "https://github.com/LordPorkchop/sts/issues"
+
+[project.optional-dependencies]
+dev = [
+    "bandit",
+    "hypothesis",
+    "mutmut",
+    "pytest",
+    "pytest-cov",
+    "tomlkit"
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+addopts = [
+    "-v",
+    "--strict-markers",
+    "--strict-config",
+    "-ra",
+]
+
+markers = [
+    "hypothesis: Property-based tests",
+    "slow: Tests that take longer to execute",
+    "integration: Integration tests",
+    "unit: Unit tests",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", "build", "dist"]
+recursive = true
+severity = "medium"
+confidence = "medium"

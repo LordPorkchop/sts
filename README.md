@@ -8,5 +8,5 @@ STS aims to be a pseudo-realistic space simulator featuring several game-like as
 
 ## Installation
 1. Download the source code and extract it
-2. Run `setup.py` once to create a virtual environment and install dependencies (autonomous installation is coming soon)
-3. Run `run.py` to launch STS
+2. Navigate into the extracted folder
+3. Run `pip install .` in your terminal
