@@ -103,8 +103,10 @@ def main():
             with pyproject_path.open("rb") as file:
                 data = tomlkit.load(file)
             data["project"]["version"] = new
-            with pyproject_path.open("w") as file:
-                tomlkit.dump(data, file)
+
+            with pyproject_path.open("wb") as file:
+                file.write(tomlkit.dumps(data).encode("utf-8"))
+
         except Exception as e:
             print(f"  FAILED: {e}")
         else:
