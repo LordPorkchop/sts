@@ -1,5 +1,9 @@
+.venv/**
+.vscode/**
 logs/**
+mutants/**
 src/__pycache__/**
 src/common/__pycache__/**
-.venv/**
+tests/__pycache__/**
+.coverage
 bump.py
