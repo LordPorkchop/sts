@@ -2,7 +2,7 @@ from __future__ import annotations
 import math
 from typing import Any, Iterator, Literal, overload
 
-from utils import clamp
+from .utils import clamp
 
 
 class Vector2D:

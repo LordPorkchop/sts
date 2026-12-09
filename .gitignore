@@ -1,10 +1,7 @@
-.hypothesis/**
-.pytest_cache/**
+.reports/cache/**
 .venv/**
 .vscode/**
 logs/**
-mutants/**
 src/__pycache__/**
 src/common/__pycache__/**
 tests/__pycache__/**
-.coverage
