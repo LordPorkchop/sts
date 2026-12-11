@@ -1,4 +1,4 @@
-.reports/cache/**
+.reports/**
 .venv/**
 .vscode/**
 logs/**
