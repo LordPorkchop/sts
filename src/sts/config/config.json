@@ -2,12 +2,29 @@
     "categories": [
         "internal"
     ],
-    "log_level": {
+    "logMode": {
         "meta": {
             "category": "internal",
             "user_permissions": "rw",
-            "desc": "At what level (or higher) logger.py writes a log to ./logs/XYZ.log",
-            "display_name": "Log level minimum",
+            "desc": "Log store mode",
+            "display_name": "Log Creation Mode",
+            "tooltip": "Log messages are handled as follows: `file`: Logs are written to a file. `terminal`: Logs are printed. `both`: self-explanatory"
+        },
+        "value": "file",
+        "default": "file",
+        "type": "choice",
+        "choices": [
+            "both",
+            "file",
+            "terminal"
+        ]
+    },
+    "logMinLevel": {
+        "meta": {
+            "category": "internal",
+            "user_permissions": "rw",
+            "desc": "At what level (or higher) an entry is created in the current log file",
+            "display_name": "Minimum log level",
             "tooltip": "Messages from this log level or higher are stored in the log file"
         },
         "value": "info",
@@ -19,5 +36,17 @@
             "warning",
             "error"
         ]
+    },
+    "logFilePathParent": {
+        "meta": {
+            "category": "internal",
+            "user_permissions": "rw",
+            "desc": "Log file directory",
+            "display_name": "Log File Location",
+            "tooltip": "Where STS stores its log files"
+        },
+        "value": ".\\logs\\",
+        "default": ".\\logs\\",
+        "type": "path_dir_exists"
     }
 }

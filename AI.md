@@ -8,6 +8,7 @@
 - `.\.github\workflows\codeql.yml`
 - `.\.github\workflows\loc.yml`
 - `.\tests\test_vectors.py`
+- `.\src\sts\services\logger.py`
 
 ## Files modified by Artificial Intelligence
 
@@ -17,8 +18,7 @@
 
 ## Files inspired/reviewed by Artificial Intelligence
 
-- `.\src\config.py`
-- `.\setup.py`
+- `.\src\sts\config\config.py`
 
 ---
 All files in this repository that are not mentioned in one of the lists above were created, edited and reviewed without the use of AI.

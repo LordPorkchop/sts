@@ -4,7 +4,7 @@ from threading import Lock, RLock
 from types import TracebackType
 from typing import Any, Literal
 
-from .common.exceptions import ConfigError, ConfigFormatError, ConfigPermissionError
+from ..core.exceptions import ConfigError, ConfigFormatError, ConfigPermissionError
 
 CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
 
@@ -15,15 +15,18 @@ class ConfigManager:
         file: str | Path | None = None,
         scope: Literal["user", "app"] = "user",
         load_immediately: bool = True,
-        save_after: int = 10,
+        save_after_changes: int = 10,
+        save_on_exit: bool = True,
     ) -> None:
         self._scope = scope
 
-        if save_after <= 1:
+        if save_after_changes <= 1:
             self._change_threshold = 1
         else:
-            self._change_threshold = save_after
+            self._change_threshold = save_after_changes
         self._changes = 0
+
+        self._save_on_exit = save_on_exit
 
         if file is None:
             self._fp = CONFIG_PATH
@@ -33,8 +36,9 @@ class ConfigManager:
         if not (self._fp.exists() and self._fp.is_file()):
             raise FileNotFoundError(f"No JSON config file at `{self._fp}`")
 
-        self._data: dict[str, Any] = {}
         self._config: dict[str, Any] = {}
+        self._keys: list[str] = []
+        self._categories: list[str] = []
 
         self._lock = RLock()
 
@@ -58,14 +62,17 @@ class ConfigManager:
                 if not isinstance(data, dict):
                     raise ConfigError("Config root must be an object")
 
-                for section in ("project", "setup", "config"):
-                    if not isinstance(data.get(section), dict):
+                # required sections
+                required_sections = ("categories",)
+                for section in required_sections:
+                    if data.get(section) is None:
                         raise ConfigError(
                             f"Config section `{section}` is required but not present"
                         )
 
-                self._data = data
-                self._config = self._data["config"]
+                self._keys = list(data.keys())
+                self._config = data.copy()
+                self._categories = data.get("categories", [])
                 self._loaded = True
 
     def get(
@@ -73,11 +80,13 @@ class ConfigManager:
     ) -> None | Any:
         with self._lock:
             # Existence check
-            entry: dict | None = self._config.get(key)
-            if entry is None:
-                if error_action == "raise":
-                    raise ConfigError(f"No such config entry: {key}")
+            if key in self._keys:
+                entry: dict = self._config.get(key, {})
+            elif error_action == "raise":
+                raise ConfigError(f"No such config key: {key}")
+            else:
                 return
+
             # Permission check
             if self._scope == "user" and "r" not in entry.get("meta", {}).get(
                 "user_permissions", ""
@@ -95,11 +104,13 @@ class ConfigManager:
     ):
         with self._lock:
             # Existence check
-            entry: dict | None = self._config.get(key)
-            if entry is None:
-                if error_action == "raise":
-                    raise ConfigError(f"No such config entry: '{key}'")
+            if key in self._keys:
+                entry: dict = self._config.get(key, {})
+            elif error_action == "raise":
+                raise ConfigError(f"No such config key: {key}")
+            else:
                 return
+
             # Permission check
             if self._scope == "user" and "w" not in entry.get("meta", {}).get(
                 "user_permissions", ""
@@ -123,6 +134,35 @@ class ConfigManager:
                                     f"'{value}' is not an allowed value for config key '{key}'"
                                 )
                             return
+                    # black magic wildcard
+                    case str() if "path" in expected_type:
+                        try:
+                            path = Path(value)
+                        except:
+                            if error_action == "raise":
+                                raise TypeError(
+                                    f"Could not interpret `{value}` as a path"
+                                ) from None
+                            return
+                        else:
+                            if "_dir" in expected_type and not path.is_dir():
+                                if error_action == "raise":
+                                    raise FileNotFoundError(
+                                        f"`{path}` does not point to a directory"
+                                    )
+                                return
+                            if "_file" in expected_type and not path.is_file():
+                                if error_action == "raise":
+                                    raise FileNotFoundError(
+                                        f"`{path}` does not point to a file"
+                                    )
+                                return
+                            if "_exists" in expected_type and not path.exists():
+                                if error_action == "raise":
+                                    raise FileNotFoundError(
+                                        f"Path `{path}` does not exist"
+                                    )
+                                return
                     case _:
                         new_type = type(value).__name__
                         if new_type != expected_type:
@@ -139,15 +179,29 @@ class ConfigManager:
 
     def save(self) -> None:
         with self._lock:
-            full_config = self._data.copy()
-            full_config.update({"config": self._config})
-
             try:
                 with open(self._fp, "w", encoding="utf-8") as config_file:
-                    json.dump(full_config, config_file)
+                    json.dump(self._config, config_file)
             except Exception as e:
                 raise ConfigError(f"Failed to write changes to config: {e}")
             self._changes = 0
+
+    def __getitem__(self, key: str) -> Any | None:
+        return self.get(key, error_action="raise")
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        return self.set(key, value, error_action="raise")
+
+    def __getattr__(self, name: str) -> Any | None:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return self.get(key=name, error_action="raise")
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name.startswith("_"):
+            object.__setattr__(self, name, value)
+        else:
+            self.set(key=name, value=value, error_action="raise")
 
     def __enter__(self) -> "ConfigManager":
         return self
@@ -158,8 +212,13 @@ class ConfigManager:
         _exc_value: BaseException | None,
         _traceback: TracebackType | None,
     ) -> None:
-        with self._lock:
-            if self._changes:
+        if self._changes > 0 and self._save_on_exit:
+            with self._lock:
+                self.save()
+
+    def __del__(self) -> None:
+        if self._save_on_exit and self._changes > 0:
+            with self._lock:
                 self.save()
 
 

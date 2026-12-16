@@ -3,7 +3,7 @@ import math
 import pytest
 from hypothesis import given, settings, strategies as st
 
-from src.common.vectors import Vector2D, Vector3D
+from src.sts.core.vectors import Vector2D, Vector3D
 
 # ---------------------------------------------------------------------------
 # Strategies
