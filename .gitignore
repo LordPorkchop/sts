@@ -2,6 +2,3 @@
 .venv/**
 .vscode/**
 logs/**
-src/__pycache__/**
-src/common/__pycache__/**
-tests/__pycache__/**

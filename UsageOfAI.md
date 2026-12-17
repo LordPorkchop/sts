@@ -13,7 +13,8 @@
 ## Files modified by Artificial Intelligence
 
 - `.\tools\STS-VB.py`
-- `.\AI.md`
+- `.\tools\STS-PC.py`
+- `.\UsageOfAI.md`
 - `.\logger.py`
 
 ## Files inspired/reviewed by Artificial Intelligence
