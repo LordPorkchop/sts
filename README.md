@@ -8,7 +8,7 @@
 ## About
 
 Space Travel Simulator (STS) aims to provide a pseudo-realistic space flight simulation, focusing on realistic orbital mechanics, propulsion systems, and gravitational physics.
-The project is developed by three German high school students as part of their astronomy coursework
+The project is developed by three German high school students as part of their astronomy coursework.
 
 ## Current State
 
@@ -56,5 +56,5 @@ STS is licensed under the [**Creative Commons Attribution-NonCommercial-ShareAli
 
 STS is developed entirely by our team, with the following exceptions:
 
-- AI-assisted code is documented in UsageOfAI.md.
-- External resources and third-party content are documented in ATTRIBUTIONS.md.
+- AI-assisted code is documented in [UsageOfAI.md](UsageOfAI.md).
+- External resources and third-party content are documented in [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
