@@ -1,0 +1,162 @@
+STS/
+│
+├── run.py
+├── pyproject.toml
+├── README.md
+├── LICENSE
+│
+├── src/
+│   └── sts/
+│       │
+│       ├── __init__.py
+│       │
+│       ├── core/
+│       │   ├── __init__.py
+│       │   ├── exceptions.py
+│       │   ├── utils.py
+│       │   └── vectors.py
+│       │
+│       ├── application/
+│       │   ├── __init__.py
+│       │   ├── application.py
+│       │   ├── lifecycle.py
+│       │   └── events.py
+│       │
+│       ├── display/
+│       │   ├── __init__.py
+│       │   ├── window.py
+│       │   └── display_manager.py
+│       │
+│       ├── screens/
+│       │   ├── __init__.py
+│       │   ├── base_screen.py
+│       │   ├── screen_manager.py
+│       │   │
+│       │   ├── loading/
+│       │   │   ├── __init__.py
+│       │   │   └── loading_screen.py
+│       │   │
+│       │   ├── menu/
+│       │   │   ├── __init__.py
+│       │   │   ├── main_menu.py
+│       │   │   ├── settings_menu.py
+│       │   │   ├── pause_menu.py
+│       │   │   └── save_menu.py
+│       │   │
+│       │   └── game/
+│       │       ├── __init__.py
+│       │       ├── game_screen.py
+│       │       └── hud.py
+│       │
+│       ├── ui/
+│       │   ├── __init__.py
+│       │   ├── manager.py
+│       │   ├── element.py
+│       │   ├── container.py
+│       │   ├── button.py
+│       │   ├── label.py
+│       │   ├── slider.py
+│       │   ├── dropdown.py
+│       │   ├── checkbox.py
+│       │   ├── text_input.py
+│       │   └── tooltip.py
+│       │
+│       ├── input/
+│       │   ├── __init__.py
+│       │   ├── input_manager.py
+│       │   ├── keyboard.py
+│       │   ├── mouse.py
+│       │   └── key_bindings.py
+│       │
+│       ├── game/
+│       │   ├── __init__.py
+│       │   ├── game.py
+│       │   ├── simulation.py
+│       │   ├── world.py
+│       │   │
+│       │   ├── entities/
+│       │   │   ├── __init__.py
+│       │   │   ├── entity.py
+│       │   │   ├── celestial_body.py
+│       │   │   ├── planet.py
+│       │   │   └── spacecraft.py
+│       │   │
+│       │   ├── systems/
+│       │   │   ├── __init__.py
+│       │   │   ├── physics.py
+│       │   │   ├── gravity.py
+│       │   │   ├── orbital_mechanics.py
+│       │   │   └── time_system.py
+│       │   │
+│       │   └── components/
+│       │       ├── __init__.py
+│       │       └── transform.py
+│       │
+│       ├── rendering/
+│       │   ├── __init__.py
+│       │   ├── game_renderer.py
+│       │   ├── camera.py
+│       │   ├── background.py
+│       │   │
+│       │   └── renderers/
+│       │       ├── __init__.py
+│       │       ├── planet_renderer.py
+│       │       └── spacecraft_renderer.py
+│       │
+│       ├── config/
+│       │   ├── __init__.py
+│       │   ├── config.py
+│       │   ├── config.json
+│       │   └── config.schema.json
+│       │
+│       ├── resources/
+│       │   ├── __init__.py
+│       │   ├── resource_manager.py
+│       │   ├── asset_loader.py
+│       │   └── font_manager.py
+│       │
+│       ├── audio/
+│       │   ├── __init__.py
+│       │   └── audio_manager.py
+│       │
+│       ├── saves/
+│       │   ├── __init__.py
+│       │   ├── save_manager.py
+│       │   └── serialization.py
+│       │
+│       ├── localization/
+│       │   ├── __init__.py
+│       │   ├── localization_manager.py
+│       │   └── languages/
+│       │       ├── en.json
+│       │       └── de.json
+│       │
+│       ├── services/
+│       │   ├── __init__.py
+│       │   └── logging_service.py
+│       │
+│       └── assets/
+│           ├── img/
+│           │   ├── logo/
+│           │   ├── backgrounds/
+│           │   ├── planets/
+│           │   └── spacecraft/
+│           │
+│           ├── fonts/
+│           │
+│           ├── audio/
+│           │
+│           └── textures/
+│
+├── data/
+│   ├── planets/
+│   ├── spacecraft/
+│   └── scenarios/
+│
+├── saves/
+│
+├── tools/
+│   └── ...
+│
+└── tests/
+    └── ...

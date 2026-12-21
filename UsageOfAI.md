@@ -7,8 +7,9 @@
 - `.\.github\workflows\bandit.yml`
 - `.\.github\workflows\codeql.yml`
 - `.\.github\workflows\loc.yml`
-- `.\tests\test_vectors.py`
+- `.\docs\Architectural-Relationships.png`
 - `.\src\sts\services\logger.py`
+- `.\tests\test_vectors.py`
 
 ## Files modified by Artificial Intelligence
 
