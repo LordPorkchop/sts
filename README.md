@@ -12,7 +12,7 @@ The project is developed by three German high school students as part of their a
 
 ## Current State
 
-As of version 0.0.13, STS is still in its early development stages. We are currently focusing on establishing the underlying framework and infrastructure before implementing the actual simulation.
+As of version 0.0.14, STS is still in its early development stages. We are currently focusing on establishing the underlying framework and infrastructure before implementing the actual simulation.
 Consequently, no simulation features are available yet.
 
 ## Roadmap
