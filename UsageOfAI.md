@@ -16,7 +16,6 @@
 - `.\tools\STS-VB.py`
 - `.\tools\STS-PC.py`
 - `.\UsageOfAI.md`
-- `.\logger.py`
 
 ## Files inspired/reviewed by Artificial Intelligence
 

@@ -1,27 +1,12 @@
-import math
 import os
 from pathlib import Path
 import shutil
+import sys
 
+# Allow running this script directly from the tools directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-def fill_str(content: str, length: int, filler: str = "#", padding: int = 1) -> str:
-    content_length = len(content)
-    if not isinstance(length, int) or length < content_length:
-        raise ValueError(
-            "Parameter `length` must be an integer larger than the length of parameter `content`"
-        )
-    if not isinstance(padding, int) or padding < 0:
-        raise ValueError("Parameter `padding` must be a positive integer")
-    if len(filler) > 1:
-        raise ValueError("Parameter `filler` must be str of len 1")
-
-    to_fill = length - (2 * padding + content_length)
-    if to_fill == 0:
-        return content
-    else:
-        fill_left = filler * math.ceil(to_fill / 2)
-        fill_right = filler * math.floor(to_fill / 2)
-        return fill_left + (" " * padding) + content + (" " * padding) + fill_right
+from src.sts.core.utils import pad_text
 
 
 def find_py_caches(
@@ -74,9 +59,11 @@ def main(): ...
 
 
 if __name__ == "__main__":
-    print(fill_str("STS Pycache Clearer", 45, padding=2))
+    print(pad_text("STS Pycache Clearer", 45, spacing=2))
+
     sts_root_path = Path(__file__).parent.parent
     print(f"Searching for pycaches in `{sts_root_path}`...")
+
     caches = find_py_caches(sts_root_path)
     caches_amount = len(caches)
 
