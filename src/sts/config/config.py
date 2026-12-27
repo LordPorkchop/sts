@@ -1,209 +1,421 @@
+from __future__ import annotations
+
 import json
+import os
+import tempfile
+
 from pathlib import Path
 from threading import Lock, RLock
 from types import TracebackType
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 
-from ..core.exceptions import ConfigError, ConfigFormatError, ConfigPermissionError
+from ..core.exceptions import (
+    ConfigError,
+    ConfigFormatError,
+    ConfigKeyError,
+    ConfigPermissionError,
+    ConfigValueError,
+)
 
-CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
+_CONFIG_PATH = Path(__file__).parent / "config.json"
+
+ErrorAction = Literal["raise", "return"]
+ConfigScope = Literal["app", "user"]
 
 
 class ConfigManager:
+    """Manages a shared configuration for STS"""
+
     def __init__(
         self,
-        file: str | Path | None = None,
-        scope: Literal["user", "app"] = "user",
+        file: Optional[str | Path] = None,
+        scope: ConfigScope = "user",
         load_immediately: bool = True,
         save_after_changes: int = 10,
         save_on_exit: bool = True,
     ) -> None:
-        self._scope = scope
+        if scope not in ("app", "user"):
+            raise ValueError(
+                f"Invalid config scope: Expected 'app' | 'user', got '{scope}'"
+            )
 
-        if save_after_changes <= 1:
-            self._change_threshold = 1
-        else:
-            self._change_threshold = save_after_changes
+        if save_after_changes < 0:
+            raise ValueError("Parameter `save_after_changes` must hold an integer >=0")
+
+        self._scope = scope
+        self._fp = Path(file) if file is not None else _CONFIG_PATH
+
+        self._save_threshold = save_after_changes
+        self._save_on_exit = save_on_exit
         self._changes = 0
 
-        self._save_on_exit = save_on_exit
-
-        if file is None:
-            self._fp = CONFIG_PATH
-        else:
-            self._fp = Path(file)
-
-        if not (self._fp.exists() and self._fp.is_file()):
-            raise FileNotFoundError(f"No JSON config file at `{self._fp}`")
-
         self._config: dict[str, Any] = {}
-        self._keys: list[str] = []
-        self._categories: list[str] = []
+        self._sections: list[str] = []
+        self._section_attributes: dict[str, Any] = {}
+
+        self._loaded = False
+        self._closed = False
 
         self._lock = RLock()
 
-        self._loaded = False
         if load_immediately:
             self.load()
 
-    def _changed(self) -> None:
-        if self._changes >= self._change_threshold:
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+    def _ensure_loaded(self) -> None:
+        if not self._loaded:
+            raise ConfigError("Config has not been loaded")
+        return
+
+    def _ensure_open(self) -> None:
+        if self._closed:
+            raise ConfigError("Config is not open")
+
+    def _get_entry(self, key: str) -> dict[str, Any]:
+        if key not in self._config.keys():
+            raise ConfigKeyError(f"No such config key: '{key}'")
+
+        entry = self._config[key]
+
+        if not isinstance(entry, dict):
+            raise ConfigFormatError(f"Config entry '{key}' must be an object")
+
+        return entry
+
+    def _has_permission(
+        self, entry: dict[str, Any], permission: Literal["r", "w", "x", "d"]
+    ) -> bool:
+        if self._scope == "app":
+            return True
+
+        meta = entry.get("meta", {})
+
+        if not isinstance(meta, dict):
+            raise ConfigFormatError("Entry metadata must be an object")
+
+        permissions = meta.get("userPermissions")
+
+        if permissions is None:
+            permissions = self._section_attributes.get(meta.get("section", ""), {}).get(
+                "userPermissions"
+            )
+
+        if not isinstance(permissions, str):
+            raise ConfigFormatError("userPermissions must be a string")
+
+        return permission in permissions
+
+    @staticmethod
+    def _handle_error(error: Exception, error_action: ErrorAction) -> None:
+        if error_action == "raise":
+            raise error
+        return
+
+    def _validate_value(self, key: str, value: Any, entry: dict[str, Any]) -> None:
+        expected_type = entry.get("type")
+
+        if expected_type is None:
+            return
+
+        if not isinstance(expected_type, str):
+            raise ConfigFormatError(f"Invalid type declaration for config key '{key}'")
+
+        # Choice validation
+        if expected_type == "choice":
+            choices = entry.get("choices")
+
+            if not isinstance(choices, list):
+                raise ConfigFormatError(
+                    f"Invalid choice declaration for config key '{key}'"
+                )
+
+            if value not in choices:
+                raise ConfigValueError(
+                    f"'{value}' is not allowed for config key '{key}'"
+                )
+
+            return
+
+        # Path validation of suffices _file/_dir and _exists
+        if "path" in expected_type:
+            if not isinstance(value, str):
+                raise TypeError(
+                    f"Expected a string path for '{key}', "
+                    f"got '{type(value).__name__}'"
+                )
+
+            path = Path(value)
+
+            if "_dir" in expected_type and not path.is_dir():
+                raise FileNotFoundError(f"'{path}' does not point to a directory")
+
+            if "_file" in expected_type and not path.is_file():
+                raise FileNotFoundError(f"'{path}' does not point to a file")
+
+            if "_exists" in expected_type and not path.exists():
+                raise FileNotFoundError(f"Path '{path}' does not exist")
+
+            return
+
+        # Standard type validation
+        expected_types = {
+            "str": str,
+            "int": int,
+            "float": float,
+            "bool": bool,
+            "list": list,
+            "dict": dict,
+            "tuple": list,
+            "NoneType": type(None),
+        }
+
+        python_type = expected_types.get(expected_type)
+
+        if python_type is None:
+            raise ConfigFormatError(
+                f"Unsupported type declaration '{expected_type}' "
+                f"for config key '{key}'"
+            )
+
+        if not isinstance(value, python_type):
+            raise TypeError(
+                f"Unsupported type for config key '{key}': "
+                f"expected '{expected_type}', "
+                f"got '{type(value).__name__}'"
+            )
+
+        # bool is a subclass of int, so explicitly distinguish them.
+        if expected_type == "int" and isinstance(value, bool):
+            raise TypeError(f"Expected 'int' for config key '{key}', got 'bool'")
+
+    def _mark_changed(self) -> None:
+        self._changes += 1
+
+        if self._save_threshold > 0 and self._changes >= self._save_threshold:
             self.save()
 
+    # ------------------------------------------------------------------
+    # Loading
+    # ------------------------------------------------------------------
     def load(self, reload: bool = False) -> None:
         with self._lock:
-            if (not self._loaded) or reload:
-                try:
-                    with open(self._fp, "r", encoding="utf-8") as config_file:
-                        data = json.load(config_file)
-                except json.JSONDecodeError:
-                    raise ConfigFormatError("Config contains invalid JSON")
+            self._ensure_open()
 
-                if not isinstance(data, dict):
-                    raise ConfigError("Config root must be an object")
-
-                # required sections
-                required_sections = ("categories",)
-                for section in required_sections:
-                    if data.get(section) is None:
-                        raise ConfigError(
-                            f"Config section `{section}` is required but not present"
-                        )
-
-                self._keys = list(data.keys())
-                self._config = data.copy()
-                self._categories = data.get("categories", [])
-                self._loaded = True
-
-    def get(
-        self, key: str, error_action: Literal["raise", "return"] = "return"
-    ) -> None | Any:
-        with self._lock:
-            # Existence check
-            if key in self._keys:
-                entry: dict = self._config.get(key, {})
-            elif error_action == "raise":
-                raise ConfigError(f"No such config key: {key}")
-            else:
+            if self._loaded and not reload:
                 return
 
-            # Permission check
-            if self._scope == "user" and "r" not in entry.get("meta", {}).get(
-                "user_permissions", ""
-            ):
-                if error_action == "raise":
-                    raise ConfigPermissionError(
-                        f"Cannot read entry '{key}' with scope '{self._scope}': Access denied"
-                    )
-                return
-            else:
-                return entry.get("value", None)
+            if self._changes > 0:
+                raise ConfigError("Cannot reload configuration with unsaved changes")
 
-    def set(
-        self, key: str, value: Any, error_action: Literal["raise", "return"] = "return"
-    ):
-        with self._lock:
-            # Existence check
-            if key in self._keys:
-                entry: dict = self._config.get(key, {})
-            elif error_action == "raise":
-                raise ConfigError(f"No such config key: {key}")
-            else:
-                return
+            if not self._fp.is_file():
+                raise FileNotFoundError(f"No JSON config file at '{self._fp}'")
 
-            # Permission check
-            if self._scope == "user" and "w" not in entry.get("meta", {}).get(
-                "user_permissions", ""
-            ):
-                if error_action == "raise":
-                    raise ConfigPermissionError(
-                        f"Cannot modify entry '{key}' with scope '{self._scope}': Access denied"
-                    )
-                return
-            # Change check
-            if value == entry.get("value"):
-                return
-            # Type check
-            expected_type: str = entry.get("type", NotImplemented)
-            if expected_type is not NotImplemented:
-                match expected_type:
-                    case "choice":
-                        if value not in entry.get("choices", []):
-                            if error_action == "raise":
-                                raise ValueError(
-                                    f"'{value}' is not an allowed value for config key '{key}'"
-                                )
-                            return
-                    # black magic wildcard
-                    case str() if "path" in expected_type:
-                        try:
-                            path = Path(value)
-                        except:
-                            if error_action == "raise":
-                                raise TypeError(
-                                    f"Could not interpret `{value}` as a path"
-                                ) from None
-                            return
-                        else:
-                            if "_dir" in expected_type and not path.is_dir():
-                                if error_action == "raise":
-                                    raise FileNotFoundError(
-                                        f"`{path}` does not point to a directory"
-                                    )
-                                return
-                            if "_file" in expected_type and not path.is_file():
-                                if error_action == "raise":
-                                    raise FileNotFoundError(
-                                        f"`{path}` does not point to a file"
-                                    )
-                                return
-                            if "_exists" in expected_type and not path.exists():
-                                if error_action == "raise":
-                                    raise FileNotFoundError(
-                                        f"Path `{path}` does not exist"
-                                    )
-                                return
-                    case _:
-                        new_type = type(value).__name__
-                        if new_type != expected_type:
-                            if error_action == "raise":
-                                raise TypeError(
-                                    f"Unsupported type for config key '{key}': expected '{expected_type}', got '{new_type}'"
-                                )
-                            return
-
-            # Update Config, save if necessary
-            self._config[key]["value"] = value
-            self._changes += 1
-            self._changed()
-
-    def save(self) -> None:
-        with self._lock:
             try:
-                with open(self._fp, "w", encoding="utf-8") as config_file:
-                    json.dump(self._config, config_file)
-            except Exception as e:
-                raise ConfigError(f"Failed to write changes to config: {e}")
+                with self._fp.open("r", encoding="utf-8") as config_file:
+                    data = json.load(config_file)
+
+            except json.JSONDecodeError as error:
+                raise ConfigFormatError(
+                    f"Config contains invalid JSON: {error}"
+                ) from error
+
+            except OSError as error:
+                raise ConfigError(f"Failed to read configuration: {error}") from error
+
+            if not isinstance(data, dict):
+                raise ConfigFormatError("Config root must be an object")
+
+            sections = data.get("$sections")
+
+            if not isinstance(sections, dict):
+                raise ConfigFormatError("Config must contain a '$sections' object")
+
+            config = data.get("$config")
+
+            if not isinstance(config, dict):
+                raise ConfigFormatError("Config must contain a '$config' object")
+
+            self._config = config
+            self._section_attributes = sections
+            self._sections = list(sections.keys())
+
+            self._loaded = True
             self._changes = 0
 
-    def __getitem__(self, key: str) -> Any | None:
+    # ------------------------------------------------------------------
+    # Reading
+    # ------------------------------------------------------------------
+    def get(
+        self,
+        key: str,
+        error_action: ErrorAction = "return",
+    ) -> Any:
+        with self._lock:
+            try:
+                self._ensure_open()
+
+                entry = self._get_entry(key)
+
+                if not self._has_permission(entry, "r"):
+                    raise ConfigPermissionError(
+                        f"Cannot read entry '{key}' "
+                        f"with scope '{self._scope}': Access denied"
+                    )
+
+                return entry.get("value")
+
+            except (ConfigError, ConfigPermissionError) as error:
+                self._handle_error(error, error_action)
+                return None
+
+    # ------------------------------------------------------------------
+    # Writing
+    # ------------------------------------------------------------------
+    def set(
+        self,
+        key: str,
+        value: Any,
+        error_action: ErrorAction = "return",
+    ) -> None:
+        with self._lock:
+            try:
+                self._ensure_open()
+
+                entry = self._get_entry(key)
+
+                if not self._has_permission(entry, "w"):
+                    raise ConfigPermissionError(
+                        f"Cannot modify entry '{key}' "
+                        f"with scope '{self._scope}': Access denied"
+                    )
+
+                if value == entry.get("value"):
+                    return
+
+                self._validate_value(key, value, entry)
+
+                # Ensure the value can actually be serialized.
+                try:
+                    json.dumps(value)
+                except (TypeError, ValueError) as error:
+                    raise TypeError(
+                        f"Value for '{key}' is not JSON serializable"
+                    ) from error
+
+                entry["value"] = value
+
+                self._mark_changed()
+
+            except (ConfigError, TypeError, ValueError, OSError) as error:
+                self._handle_error(error, error_action)
+
+    # ------------------------------------------------------------------
+    # Saving
+    # ------------------------------------------------------------------
+    def save(self) -> None:
+        with self._lock:
+            self._ensure_open()
+            self._ensure_loaded()
+
+            if self._changes == 0:
+                return
+
+            temporary_path: Path | None = None
+
+            try:
+                self._fp.parent.mkdir(parents=True, exist_ok=True)
+
+                with tempfile.NamedTemporaryFile(
+                    mode="w",
+                    encoding="utf-8",
+                    dir=self._fp.parent,
+                    prefix=f".{self._fp.name}.",
+                    suffix=".tmp",
+                    delete=False,
+                ) as temporary_file:
+                    temporary_path = Path(temporary_file.name)
+
+                    json.dump(
+                        {
+                            "$sections": self._section_attributes,
+                            "$config": self._config,
+                        },
+                        temporary_file,
+                        indent=4,
+                        ensure_ascii=False,
+                    )
+
+                    temporary_file.write("\n")
+                    temporary_file.flush()
+                    os.fsync(temporary_file.fileno())
+
+                os.replace(temporary_path, self._fp)
+
+            except (OSError, TypeError, ValueError) as error:
+                raise ConfigError(
+                    f"Failed to write changes to config: {error}"
+                ) from error
+
+            finally:
+                if temporary_path is not None:
+                    try:
+                        temporary_path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+
+            self._changes = 0
+
+    # ------------------------------------------------------------------
+    # Properties
+    # ------------------------------------------------------------------
+    @property
+    def sections(self) -> list[str]:
+        with self._lock:
+            self._ensure_loaded()
+            return self._sections.copy()
+
+    @property
+    def keys(self) -> tuple[str, ...]:
+        with self._lock:
+            self._ensure_loaded()
+
+            return tuple(self._config.keys())
+
+    @property
+    def scope(self) -> ConfigScope:
+        return self._scope  # type: ignore
+
+    @property
+    def changes(self) -> int:
+        return self._changes
+
+    # ------------------------------------------------------------------
+    # Dunder methods
+    # ------------------------------------------------------------------
+
+    def __getitem__(self, key: str) -> Any:
         return self.get(key, error_action="raise")
 
     def __setitem__(self, key: str, value: Any) -> None:
-        return self.set(key, value, error_action="raise")
+        self.set(key, value, error_action="raise")
 
-    def __getattr__(self, name: str) -> Any | None:
+    def __getattr__(self, name: str) -> Any:
         if name.startswith("_"):
             raise AttributeError(name)
-        return self.get(key=name, error_action="raise")
+
+        return self.get(name, error_action="raise")
 
     def __setattr__(self, name: str, value: Any) -> None:
         if name.startswith("_"):
             object.__setattr__(self, name, value)
-        else:
-            self.set(key=name, value=value, error_action="raise")
+            return
 
-    def __enter__(self) -> "ConfigManager":
+        self.set(name, value, error_action="raise")
+
+    def __enter__(self) -> ConfigManager:
+        self._ensure_open()
         return self
 
     def __exit__(
@@ -212,25 +424,27 @@ class ConfigManager:
         _exc_value: BaseException | None,
         _traceback: TracebackType | None,
     ) -> None:
-        if self._changes > 0 and self._save_on_exit:
-            with self._lock:
-                self.save()
-
-    def __del__(self) -> None:
         if self._save_on_exit and self._changes > 0:
-            with self._lock:
-                self.save()
+            self.save()
 
+        self._closed = True
+
+
+# ----------------------------------------------------------------------
+# Default config manager
+# ----------------------------------------------------------------------
 
 _default_manager: ConfigManager | None = None
 _default_manager_lock = Lock()
 
 
 def get_config_manager() -> ConfigManager:
-    """Return the process-wide manager for the default configuration file."""
+    """Return the process-wide manager for the default config file."""
+
     global _default_manager
 
     with _default_manager_lock:
         if _default_manager is None:
             _default_manager = ConfigManager()
+
         return _default_manager

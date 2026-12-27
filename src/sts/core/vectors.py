@@ -2,7 +2,7 @@ from __future__ import annotations
 import math
 from typing import Any, Iterator, Literal, overload
 
-from .utils import clamp
+from .utils import clamp_number
 
 
 class Vector2D:
@@ -22,7 +22,7 @@ class Vector2D:
     def angle(self, other: Vector2D) -> float:
         if self.__bool__() and other.__bool__():
             inv_angle = (self.dot(other) / self._mag) / other.magnitude
-            return math.acos(clamp(inv_angle, -1, 1))  # radians
+            return math.acos(clamp_number(inv_angle, -1, 1))  # radians
         else:
             raise ValueError(
                 f"At least one of {self.__str__()}, {other.__str__()} is (0 0)"
@@ -244,7 +244,7 @@ class Vector3D:
         if isinstance(other, Vector3D):
             if self.__bool__() and other.__bool__():
                 inv_angle = self.dot(other) / (self._mag * other.magnitude)
-                return math.acos(clamp(inv_angle, -1, 1))
+                return math.acos(clamp_number(inv_angle, -1, 1))
             else:
                 raise ValueError(
                     f"At least one of {self.__str__()}, {other.__str__()} is (0 0 0)"

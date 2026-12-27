@@ -5,6 +5,11 @@ import sys
 import tomlkit
 from typing import Literal
 
+# Allow running this script directly from the tools directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src.sts.core.utils import pad_text
+
 
 def parse_version(version: str) -> tuple[int, int, int, str | None]:
     match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)([a-z])?", version)
@@ -48,7 +53,7 @@ def read_version_from_toml(toml_path: Path) -> str:
 
 
 def main():
-    print("########## STS Version Bump ###########")
+    print(pad_text("STS Version Bumper", 45, "center", "#", spacing=1))
 
     parser = argparse.ArgumentParser()
 
@@ -117,9 +122,9 @@ if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        print("############## Aborted ################")
+        print(pad_text("Aborted", 45, "center", "#", spacing=1))
         sys.exit(0)
     except:
-        print("############### FAILED ################")
+        print(pad_text("FAILED", 45, "center", "#", spacing=1))
     else:
-        print("########## FINISHED ###########")
+        print(pad_text("FINISHED", 45, "center", "#", spacing=1))
