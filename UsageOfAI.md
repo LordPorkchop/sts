@@ -13,13 +13,14 @@
 
 ## Files modified by Artificial Intelligence
 
-- `.\tools\STS-VB.py`
-- `.\tools\STS-PC.py`
+- `.\tools\STS-CacheRemover.py`
+- `.\tools\STS-VersionBumper.py`
 - `.\UsageOfAI.md`
+- `.\src\sts\config\config.py`
 
 ## Files inspired/reviewed by Artificial Intelligence
 
-- `.\src\sts\config\config.py`
+- *(none yet)*
 
 ---
 All files in this repository that are not mentioned in one of the lists above were created, edited and reviewed without the use of AI.
