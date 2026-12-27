@@ -12,18 +12,18 @@ The project is developed by three German high school students as part of their a
 
 ## Current State
 
-As of version 0.0.14, STS is still in its early development stages. We are currently focusing on establishing the underlying framework and infrastructure before implementing the actual simulation.
+As of version 0.0.15, STS is still in its early development stages. We are currently focusing on establishing the underlying framework and infrastructure before implementing the actual simulation.
 Consequently, no simulation features are available yet.
 
 ## Roadmap
 
 The following features are planned for future releases:
 
--Realistic orbital modelling and prediction
--Multiple propulsion systems with different characteristics and requirements
--Realistic gravitational physics
--Official macOS support
--And much more!
+- Realistic orbital modelling and prediction
+- Multiple propulsion systems with different characteristics and requirements
+- Realistic gravitational physics
+- Official macOS support
+- And much more!
 
 _The roadmap is subject to change as development progresses._
 
