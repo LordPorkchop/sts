@@ -1,0 +1,9 @@
+{
+    "recommendations": [
+        "akamud.vscode-theme-onedark",
+        "CodeDiagram.codediagram",
+        "github.vscode-github-actions",
+        "GitHub.vscode-pull-request-github",
+        "PKief.material-icon-theme"
+    ]
+}

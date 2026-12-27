@@ -1,0 +1,42 @@
+{
+    "name": "STS Development Container",
+
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": ".."
+    },
+
+    "remoteUser": "vscode",
+    "updateRemoteUserUID": true,
+
+    // creates a virtual environment and installs all dependencies
+    "postCreateCommand": "bash .devcontainer/scripts/post-create.sh",
+
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "asispts.neo-git-graph",            // Visualise your Git history as a graph
+                "DavidAnson.vscode-markdownlint",   // Keeps your Markdown clean and consistent
+                "KevinRose.vsc-python-indent",      // Because the Tab key deserves a break
+                "ms-python.black-formatter",        // Turns questionable formatting into readable code
+                "ms-python.python",                 // It's Python. What more is there to say?
+                "ms-python.vscode-pylance",         // Catches mistakes before they catch you
+                "MS-SarifVSCode.sarif-viewer",      // Find the vulnerabilities you accidentally introduced
+                "njpwerner.autodocstring",          // For that New Year's resolution to actually document things
+                "usernamehw.errorlens",             // Puts errors right where you can see them
+                "waderyan.gitblame"                 // Find out who broke it. Spoiler: you
+            ],
+            "settings": {
+                "editor.autoIndentOnPaste": true,
+                "editor.defaultFormatter": "ms-python.black-formatter",
+                "editor.formatOnSave": true,
+                "editor.formatOnSaveMode": "modificationsIfAvailable",
+                "editor.tabSize": 4,
+
+                "files.trimTrailingWhitespace": true,
+
+                "python.analysis.typeCheckingMode": "standard"
+            }
+        }
+    }
+}
